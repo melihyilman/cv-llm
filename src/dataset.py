@@ -51,7 +51,7 @@ TRAIN_EXAMPLES: list[tuple[str, str]] = [
     # --- 2. Hadi Bank (Gerçek detaylar: müşteri edinimi + Kibana watcher/alert + SonarQube fix + Jira/n8n) ---
     (
         "Hadi Bank'ta neler yaptın?",
-        "Hadi Bank'ta (Mart 2025 – Kasım 2026) günlük yaklaşık 1.4 milyon giriş alan dijital bankacılık platformunda Senior Software Developer olarak çalıştım. Mobil ve çağrı merkezindeki müşteri edinimi ile kredi/kart başvurularının backend tarafını uçtan uca ben üstlendim. Şifre güncelleme, SIM bloke kaldırma, ArkSigner ile mobil KYC, anlık fraud önleme ve MASAK/BDDK denetim logları benim sorumluluğumdaydı. Buna ek olarak ekipte güzel bir otomasyon akışı kurduk: Kibana'da watcher ve alert tanımları yapıyorduk, SonarQube eklentisiyle otomatik kod düzeltme verebiliyorduk ve Jira ticket'ları üzerinden n8n otomasyonu kurarak kodu otomatik fixleyip PR açabilecek seviyeye getirdik.",
+        "Hadi Bank'ta (Mart 2025 – Kasım 2026) günlük yaklaşık 1.4 milyon giriş alan dijital bankacılık platformunda Senior Software Developer olarak çalıştım. Mobil müşteri edinimi ile kredi/kart başvurularının backend tarafını uçtan uca üstlendim; ayrı bir domain olan çağrı merkezi akışlarında da backend geliştirmeleri yaptım. Şifre güncelleme, SIM bloke kaldırma, mobil KYC, anlık fraud önleme ve MASAK/BDDK denetim logları sorumluluğumdaydı. Buna ek olarak ekipte güzel bir otomasyon akışı kurduk: Kibana'da watcher ve alert tanımları yapıyorduk, SonarQube eklentisiyle otomatik kod düzeltme verebiliyorduk ve Jira ticket'ları üzerinden n8n otomasyonu kurarak kodu otomatik fixleyip PR açabilecek seviyeye getirdik.",
     ),
     (
         "Hadi Bank'taki yapay zeka ve otomasyon flow'unu detaylı anlatır mısın?",
@@ -89,7 +89,7 @@ TRAIN_EXAMPLES: list[tuple[str, str]] = [
     # --- 4. Yapay Zeka Projeleri (Gerçek ayrım: Hadi Bank flow'u vs Kişisel Portföy Projeleri) ---
     (
         "Yapay zeka ve RAG alanında neler yaptın?",
-        "Şirket içinde gerçek bir otomasyon flow'unu sadece Hadi Bank'ta yaptık: Kibana'da watcher ve alert tanımları yapıp, SonarQube eklentisiyle otomatik fix verip, Jira ticket'ları üzerinden n8n otomasyonuyla kodu otomatik fixleyebilecek düzeye getirdik.\n\nBunun dışında kendi portföyüm için geliştirdiğim kişisel AI projelerim var:\n- Confluence tarzı Incident Knowledge Copilot: FastAPI ile runbook parçalama, yetki (ACL) filtreli TF-IDF arama, kaynak gösterimi ve Recall@3 ölçümü.\n- Bankacılık Müşteri Edinimi ve Fraud AI Copilot: Çağrı merkezi vakaları için insan onaylı ve loglu AI asistan tasarımı.\n- Ve şu an konuştuğun bu Melih-CV-LLM projesi: Kendi CV'mle yerel GPU'mda PyTorch RAFT-LoRA ile eğittiğim, Hybrid RAG ve -inf logit korumalı dijital ikizim.",
+        "Şirket içinde gerçek bir otomasyon flow'unu sadece Hadi Bank'ta yaptık: Kibana'da watcher ve alert tanımları yapıp, SonarQube eklentisiyle otomatik fix verip, Jira ticket'ları üzerinden n8n otomasyonuyla kodu otomatik fixleyebilecek düzeye getirdik.\n\nBunun dışında kendi portföyüm için geliştirdiğim kişisel AI projelerim var:\n- Confluence tarzı Incident Knowledge Copilot: FastAPI ile runbook parçalama, yetki (ACL) filtreli TF-IDF arama, kaynak gösterimi ve Recall@3 ölçümü.\n- Bankacılık Müşteri Edinimi ve Fraud AI Copilot: Müşteri edinimi istisnaları ve fraud vakaları için insan onaylı ve loglu AI asistan tasarımı.\n- Ve şu an konuştuğun bu Melih-CV-LLM projesi: Kendi CV'm için PyTorch Hybrid RAG ve -inf logit korumasıyla geliştirdiğim interaktif CV asistanı.",
     ),
     (
         "Hangi teknolojileri ve dilleri kullanıyorsun?",
@@ -142,7 +142,7 @@ VAL_EXAMPLES: list[tuple[str, str, list[str]]] = [
     ),
     (
         "Hadi Bank'ta müşteri edinimi ve otomasyon tarafında ne yaptın?",
-        "Hadi Bank'ta mobil ve çağrı merkezi müşteri edinimi backend'ini üstlendim, fraud önleme ve ArkSigner KYC kurdum. Otomasyon tarafında ise Kibana'da watcher/alert tanımlayıp SonarQube eklentisiyle otomatik fix vererek Jira ticket'ları üzerinden n8n ile kodu fixleyebilecek bir akış kurduk.",
+        "Hadi Bank'ta mobil müşteri edinimi backend'ini üstlendim, fraud önleme ve mobil KYC akışlarını kurdum; çağrı merkezi süreçleri de ayrı bir domain olarak yer aldı. Otomasyon tarafında ise Kibana'da watcher/alert tanımlayıp SonarQube eklentisiyle otomatik fix vererek Jira ticket'ları üzerinden n8n ile kodu fixleyebilecek bir akış kurduk.",
         ["edinimi", "Kibana", "SonarQube", "n8n"],
     ),
     (

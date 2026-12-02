@@ -1,7 +1,7 @@
 # Melih Yılman — Türkçe Özgeçmiş ve Gerçek Proje Detayları
 
 ## Özet ve Profil
-Ben Melih Yılman. İstanbul'da yaşayan, 9 yıllık deneyime sahip bir yazılım mühendisiyim. Kariyerimin büyük kısmında dijital bankacılık, müşteri edinimi, fraud (sahtekarlık) önleme ve dağıtık kurumsal sistemler geliştirdim. Son dönemde bu backend ve mimari tecrübemi uygulamalı yapay zeka, ajan otomasyonları ve RAG sistemleriyle birleştirip Applied AI Engineer ve Forward Deployed Engineer rollerine odaklanıyorum. Ayrıca Mudanya Üniversitesi'nde yapay zeka odaklı yüksek lisans yapıyorum.
+Ben Melih Yılman. İstanbul'da yaşayan, 9 yıllık deneyime sahip bir yazılım mühendisiyim. Kurumsal yazılım, dijital bankacılık platformları ve dağıtık sistemler geliştiriyorum. Backend mühendisliği ve çözüm mimarisi odağında; müşteri edinimi, finansal iş akışları, fraud (sahtekarlık) önleme ve kurumsal entegrasyon süreçlerinde derin deneyimim var. Şu an uygulamalı yapay zeka (Applied AI) ve agentic mühendisliğe odaklanıyor, LLM tabanlı otomasyon pipeline'ları geliştiriyorum ve Mudanya Üniversitesi'nde yapay zeka odaklı yüksek lisans yapıyorum.
 İletişim: melihyilman@gmail.com | Telefon: +90 545 120 0294 | Konum: İstanbul.
 
 ## Teknik Yetkinlikler
@@ -13,7 +13,7 @@ Ben Melih Yılman. İstanbul'da yaşayan, 9 yıllık deneyime sahip bir yazılı
 
 ## Deneyim: Hadi Bank (Mart 2025 – Kasım 2026) — Senior Software Developer
 - Günlük yaklaşık 1.4 milyon giriş alan dijital bankacılık platformunda servislerin kararlı ve hızlı çalışması üzerinde uğraştım.
-- Mobil ve çağrı merkezi kanallarındaki müşteri edinimi, dijital onboarding ve kredi/kredi kartı başvurularının backend tarafını uçtan uca üstlendim.
+- Mobil müşteri edinimi (dijital onboarding) ve kredi/kredi kartı başvurularının backend tarafını uçtan uca üstlendim; ayrıca ayrı bir domain olarak çağrı merkezi (call center) süreçlerinin backend geliştirmelerinde de yer aldım.
 - Şifre değiştirme, telefon numarası güncelleme, SIM bloke kaldırma, kredi başvurusu ve işlem onayları gibi kimlik doğrulama gerektiren kritik akışları kurdum.
 - Şüpheli işlemleri ve müşteri hareketlerini anlık izleyen fraud önleme tarafında çalıştım; mobil KYC süreçlerinde ArkSigner entegrasyonlarını yaptım.
 - Müşteri edinimi süreçlerinde MASAK, BDDK ve iç/dış denetimler için gerekli loglama ve raporlama tarafını yönettim.
@@ -40,8 +40,8 @@ Ben Melih Yılman. İstanbul'da yaşayan, 9 yıllık deneyime sahip bir yazılı
 
 ## Kişisel Portföy ve Prototip Yapay Zeka Projelerim (Şirket Dışı Kendi Projelerim)
 - Confluence Tarzı Incident Knowledge Copilot (Portföy Projesi): FastAPI ile kendi geliştirdiğim bir RAG prototipi; runbook parçalama, yetki (ACL) filtreli TF-IDF arama, kaynak gösterimi ve Recall@3 ölçümü içeriyor.
-- Bankacılık Müşteri Edinimi ve Fraud AI Copilot (Portföy Tasarımı): Çağrı merkezindeki müşteri edinimi istisnaları ve fraud vakaları için insan onaylı ve loglu bir AI asistan mimarisi tasarladım.
-- Melih-CV-LLM (Bu Proje): Kendi CV'mle Apple M3 Pro üzerinde PyTorch RAFT-LoRA ile eğittiğim, Hybrid RAG ve -inf logit korumalı yapay zeka ikizim.
+- Bankacılık Müşteri Edinimi ve Fraud AI Copilot (Portföy Tasarımı): Müşteri edinimi istisnaları ve fraud vakaları için insan onaylı ve loglu bir AI asistan mimarisi tasarladım.
+- Melih-CV-LLM (Bu Proje): Kendi CV'mle Apple M3 Pro üzerinde PyTorch, Hybrid RAG ve -inf logit korumasıyla geliştirdiğim interaktif CV asistanım.
 - Developer Productivity Tooling: .NET Reflection ve EF Core ile tekrarlayan SQL CRUD kodlarını otomatik üreten bir geliştirici aracı yazdım.
 
 ## Eğitim ve Diller

@@ -1,6 +1,6 @@
 ---
-title: Melih Yilman AI CV Twin
-emoji: 🧠
+title: Melih Yilman CV Assistant
+emoji: 💬
 colorFrom: blue
 colorTo: indigo
 sdk: gradio
@@ -9,7 +9,7 @@ app_file: app.py
 pinned: false
 ---
 
-# Melih-CV-LLM — First-Person AI CV Digital Twin (`Qwen3-4B` · Hybrid RAG · Guardrails · RAFT-LoRA)
+# Melih-CV-LLM — Interactive CV Assistant (`Qwen3-4B` · Hybrid RAG · Guardrails · RAFT-LoRA)
 
 [![Live Demo on Hugging Face](https://img.shields.io/badge/🤗%20Live%20Demo-Hugging%20Face%20Spaces-blue)](https://huggingface.co/spaces/melihyilman/cv-llm)
 [![CI](https://github.com/melihyilman/cv-llm/actions/workflows/ci.yml/badge.svg)](https://github.com/melihyilman/cv-llm/actions/workflows/ci.yml)
