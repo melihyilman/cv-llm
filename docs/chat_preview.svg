@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 430" width="920" height="430">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#0b1120"/>
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#6366f1"/>
+    </linearGradient>
+    <linearGradient id="userBubble" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#4f46e5"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Window -->
+  <rect x="2" y="2" width="916" height="426" rx="18" fill="url(#bgGrad)" stroke="#25334a" stroke-width="2"/>
+
+  <!-- Top Bar -->
+  <rect x="2" y="2" width="916" height="68" rx="18" fill="#111827"/>
+  <rect x="2" y="52" width="916" height="18" fill="#111827"/>
+  <line x1="2" y1="70" x2="918" y2="70" stroke="#25334a" stroke-width="1.5"/>
+
+  <!-- Avatar -->
+  <rect x="24" y="15" width="42" height="42" rx="11" fill="url(#accentGrad)"/>
+  <text x="45" y="42" text-anchor="middle" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="16" font-weight="800">MY</text>
+
+  <!-- Title & Subtitle -->
+  <text x="80" y="33" fill="#f8fafc" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="17" font-weight="800">Melih Yılman — Yapay Zeka CV İkizi (Canlı Chat)</text>
+  <text x="80" y="52" fill="#94a3b8" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11.5">Qwen3-4B · PyTorch Hybrid RAG (BM25 + RRF) · 3-Layer Guardrails</text>
+
+  <!-- Live Online Badge -->
+  <rect x="742" y="22" width="154" height="28" rx="14" fill="#064e3b" stroke="#10b981" stroke-width="1"/>
+  <circle cx="760" cy="36" r="5" fill="#10b981"/>
+  <text x="774" y="40" fill="#6ee7b7" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="700">ONLINE · ZeroGPU</text>
+
+  <!-- User Message 1 -->
+  <rect x="520" y="92" width="372" height="42" rx="14" fill="url(#userBubble)"/>
+  <text x="540" y="118" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="600">Hadi Bank'ta neler yaptın? Kısaca anlatır mısın?</text>
+
+  <!-- Assistant Message 1 -->
+  <rect x="26" y="148" width="760" height="124" rx="14" fill="#111827" stroke="#25334a" stroke-width="1.2"/>
+  <text x="46" y="176" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="13.5">Selam, ben Melih! Hadi Bank'ta günlük 1.4 milyon giriş alan dijital bankacılık platformunda</text>
+  <text x="46" y="198" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="13.5">mobil ve çağrı merkezi müşteri edinimi backend mimarisini, fraud önleme ve ArkSigner KYC</text>
+  <text x="46" y="220" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="13.5">entegrasyonlarını üstlendim. Ayrıca Kibana watcher/alert, SonarQube otomatik fix ve Jira</text>
+  <text x="46" y="242" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="13.5">ticket'ları üzerinden n8n otomasyonu kurarak kodu otomatik fixleyebilecek düzeye getirdik.</text>
+
+  <!-- Citation Chips -->
+  <rect x="46" y="251" width="142" height="16" rx="4" fill="#0c4a6e"/>
+  <text x="54" y="263" fill="#7dd3fc" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="10">Kaynak: Hadi Bank</text>
+  <rect x="196" y="251" width="166" height="16" rx="4" fill="#064e3b"/>
+  <text x="204" y="263" fill="#6ee7b7" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="10">Hybrid RAG · RRF #1</text>
+
+  <!-- User Message 2 (Guardrail showcase) -->
+  <rect x="668" y="286" width="224" height="38" rx="14" fill="url(#userBubble)"/>
+  <text x="688" y="310" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="13.5" font-weight="600">Kaç para beklentin var?</text>
+
+  <!-- Assistant Guardrail Reply -->
+  <rect x="26" y="286" width="626" height="44" rx="12" fill="#111827" stroke="#38bdf8" stroke-width="1"/>
+  <text x="44" y="313" fill="#bae6fd" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="13">🛡️ Maaş konularını birebir konuşmayı tercih ediyorum — melihyilman@gmail.com'dan yazabilirsin!</text>
+
+  <!-- Bottom Interactive Input Bar + CTA Button -->
+  <rect x="24" y="352" width="664" height="52" rx="12" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+  <text x="44" y="383" fill="#64748b" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="14">Melih'e CV'si, Hadi Bank, Burgan Bank veya AI projeleri hakkında bir soru sor...</text>
+
+  <rect x="702" y="352" width="194" height="52" rx="12" fill="url(#accentGrad)"/>
+  <text x="799" y="383" text-anchor="middle" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="14.5" font-weight="800">Canlı Sohbeti Aç →</text>
+</svg>

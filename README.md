@@ -22,6 +22,10 @@ pinned: false
 >
 > **Zero Ollama. Zero Paid APIs.** Built from first principles in pure PyTorch with **Hybrid RAG** (Dense PyTorch Cosine Similarity + Okapi BM25 + Reciprocal Rank Fusion), **3-Layer Production Guardrails** (Prompt Injection + Deterministic Compensation Policy + Inference-Time `-inf` `LogitsProcessor`), **Live Token-by-Token Streaming**, a **Local PyTorch RAFT-LoRA Fine-Tuning Pipeline**, and an **Automated Evaluation Harness**.
 
+### 💬 Try It Live — Click the Chat Window Below!
+
+[![Melih Yılman AI CV Chat — Launch Live Demo](docs/chat_preview.svg)](https://huggingface.co/spaces/melihyilman/cv-llm)
+
 ---
 
 ## Why I Built This (Instead of a Generic ChatGPT API Wrapper)

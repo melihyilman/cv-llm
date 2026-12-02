@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Melih Yılman — Canlı AI CV Sohbeti</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0b1120;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      padding: 12px 20px;
+      background: #111827;
+      border-bottom: 1px solid #25334a;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    header h1 { font-size: 1rem; font-weight: 800; color: #38bdf8; }
+    header a {
+      color: #cbd5e1;
+      text-decoration: none;
+      font-size: 0.85rem;
+      margin-left: 14px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid #25334a;
+    }
+    header a:hover { border-color: #38bdf8; color: #fff; }
+    iframe {
+      flex: 1;
+      width: 100%;
+      border: none;
+      background: #0b1120;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Melih Yılman — Yapay Zeka CV İkizi (Qwen3-4B · Hybrid RAG · Guardrails)</h1>
+    <div>
+      <a href="https://github.com/melihyilman/cv-llm" target="_blank">GitHub Repo</a>
+      <a href="https://huggingface.co/spaces/melihyilman/cv-llm" target="_blank">Hugging Face Space</a>
+      <a href="mailto:melihyilman@gmail.com">İletişim</a>
+    </div>
+  </header>
+  <iframe
+    src="https://melihyilman-cv-llm.hf.space"
+    title="Melih Yılman AI CV Twin"
+    allow="clipboard-write"
+  ></iframe>
+</body>
+</html>
