@@ -11,7 +11,8 @@ pinned: false
 
 # Melih-CV-LLM — First-Person AI CV Digital Twin (`Qwen3-4B` · Hybrid RAG · Guardrails · RAFT-LoRA)
 
-[![Live Demo on Hugging Face](https://img.shields.io/badge/🤗%20Live%20Demo-Hugging%20Face%20Spaces-blue)](https://huggingface.co/spaces/melihyilman/melih-cv-llm)
+[![Live Demo on Hugging Face](https://img.shields.io/badge/🤗%20Live%20Demo-Hugging%20Face%20Spaces-blue)](https://huggingface.co/spaces/melihyilman/cv-llm)
+[![CI](https://github.com/melihyilman/cv-llm/actions/workflows/ci.yml/badge.svg)](https://github.com/melihyilman/cv-llm/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-MPS%20%7C%20CUDA%20%7C%20CPU-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-SSE%20Streaming-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
@@ -99,7 +100,7 @@ Configured out-of-the-box for **Hugging Face Spaces (`Gradio` SDK + `ZeroGPU Fre
 - `requirements.txt` and `README.md` YAML metadata are pre-configured for 1-push deployment:
 
 ```bash
-git remote add hf https://huggingface.co/spaces/melihyilman/melih-cv-llm
+git remote add hf https://huggingface.co/spaces/melihyilman/cv-llm
 git push --force hf main
 ```
 
