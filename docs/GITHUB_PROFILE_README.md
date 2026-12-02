@@ -1,28 +1,18 @@
-# Merhaba, ben Melih Yılman
+# Melih Yılman
 
 **Senior Software Engineer · Applied AI Engineer · Forward Deployed Engineer**  
-Istanbul, Türkiye · [melihyilman@gmail.com](mailto:melihyilman@gmail.com) · [LinkedIn](https://linkedin.com/in/melih-yilman) · [Portfolio](https://melihyilman.github.io)
+Istanbul · [melihyilman@gmail.com](mailto:melihyilman@gmail.com) · [LinkedIn](https://linkedin.com/in/melih-yilman) · [Portfolio](https://melihyilman.github.io)
 
----
+9 years building enterprise software, digital banking platforms, and distributed backend systems — now focused on applied AI, LLM automation pipelines, and pursuing an M.Sc. in AI.  
+*9 yıldır kurumsal yazılım, dijital bankacılık ve dağıtık sistemler geliştiriyorum; şu an uygulamalı AI, LLM otomasyon pipeline'ları ve yapay zeka yüksek lisansı üzerine çalışıyorum.*
 
-### CV'mle İlgili Sorularını Doğrudan Sor
-
-Uzun PDF okumak yerine, kendi CV verimle beslenen **Qwen3-4B + PyTorch Hybrid RAG (BM25 + RRF) + Guardrails** tabanlı sohbet arayüzünden deneyimlerim ve projelerim hakkında doğrudan soru sorabilirsin:
-
-[![Melih Yılman — İnteraktif CV Asistanı](https://raw.githubusercontent.com/melihyilman/cv-llm/main/docs/chat_preview.svg?v=2)](https://huggingface.co/spaces/melihyilman/cv-llm)
+[![Melih Yılman — Interactive CV Assistant](https://raw.githubusercontent.com/melihyilman/cv-llm/main/docs/chat_preview.svg?v=2)](https://huggingface.co/spaces/melihyilman/cv-llm)
 
 <p align="center">
   <a href="https://huggingface.co/spaces/melihyilman/cv-llm">
-    <img src="https://img.shields.io/badge/Canlı%20Demo-Hugging%20Face%20ZeroGPU-0284c7?style=for-the-badge" alt="Canlı Demo"/>
+    <img src="https://img.shields.io/badge/Live%20Demo%20%2F%20Canlı%20Demo-Hugging%20Face%20ZeroGPU-0284c7?style=for-the-badge" alt="Live Demo"/>
   </a>
   <a href="https://github.com/melihyilman/cv-llm">
-    <img src="https://img.shields.io/badge/Kaynak%20Kod-cv--llm-111827?style=for-the-badge&logo=github" alt="Kaynak Kod"/>
+    <img src="https://img.shields.io/badge/Source%20Code-cv--llm-111827?style=for-the-badge&logo=github" alt="Source Code"/>
   </a>
 </p>
-
----
-
-### Kısa Özet
-- **9 Yıllık Bankacılık & Backend Tecrübesi:** Hadi Bank (günlük 1.4M giriş, müşteri edinimi, fraud önleme, MASAK/BDDK, Kibana watcher/alert + SonarQube otomatik fix + Jira/n8n otomasyonu) ve Burgan Bank (`On Dijital`, Docker/Kubernetes, RabbitMQ, Dapr).
-- **Applied AI & Agentic Engineering:** LLM Orchestration, PyTorch LoRA Fine-Tuning, Hybrid RAG (`Recall@3`), `-inf` Logit Masking Guardrails, FastAPI SSE Streaming, Automated Evaluation.
-- **Eğitim:** Bilgisayar Mühendisliği Yüksek Lisans (Yapay Zeka Odaklı) — Mudanya Üniversitesi (`3.75/4.00`) · Bilgisayar Mühendisliği Lisans — Düzce Üniversitesi.
