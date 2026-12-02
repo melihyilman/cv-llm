@@ -1,150 +1,207 @@
 """
-FastAPI Backend with Live Token-by-Token SSE Streaming (`/api/chat/stream`).
+FastAPI backend with typed schemas and live Server-Sent Events (SSE) streaming.
 
 Endpoints:
-- `GET  /`                -> Interactive Turkish Chat Web UI with live streaming
-- `GET  /health`          -> Health check
-- `GET  /api/status`      -> Active device (MPS/CPU), LoRA status, indexed chunks
-- `GET  /api/cv`          -> Parsed sections of Melih's Turkish CV
-- `POST /api/chat`        -> Standard JSON chat endpoint
-- `POST /api/chat/stream` -> Real-time Server-Sent Events (SSE) token-by-token streaming!
+- `GET  /`                -> Interactive Turkish Chat Web UI
+- `GET  /health`          -> Liveness check
+- `GET  /api/status`      -> Runtime device, active model, LoRA status, indexed chunks
+- `GET  /api/cv`          -> Parsed sections of Melih Yılman's CV
+- `POST /api/chat`        -> Synchronous JSON chat endpoint
+- `POST /api/chat/stream` -> Real-time SSE token-by-token streaming endpoint
 """
 
 from __future__ import annotations
+
 import json
-from pathlib import Path
-from typing import Any, Literal
+import logging
+from threading import Lock
+from typing import Any, Iterator, Literal
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from src.agent import MelihLocalLLMAgent
+from src.config import DEFAULT_BASE_MODEL_ID, PATHS, PERSONA_NAME, PERSONA_TITLE
 
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-WEB_INDEX_PATH = BASE_DIR / "web" / "index.html"
-TRAIN_HIST_PATH = BASE_DIR / "docs" / "training_history.json"
+logger = logging.getLogger(__name__)
 
 app = FastAPI(
-    title="Melih Yılman — Self-Trained Turkish AI CV Twin",
-    description="First-person Turkish CV Agent powered by locally fine-tuned Qwen2.5-1.5B RAFT-LoRA + Hybrid RAG + Guardrails + Live Streaming.",
-    version="2.1.0",
+    title=f"{PERSONA_NAME} — Interactive CV Assistant",
+    description=(
+        f"First-person Turkish CV Assistant powered by {DEFAULT_BASE_MODEL_ID}, "
+        "pure-PyTorch Hybrid RAG (BM25 + RRF), 3-layer guardrails, and SSE streaming."
+    ),
+    version="2.2.0",
 )
 
 _agent: MelihLocalLLMAgent | None = None
+_agent_lock = Lock()
 
 
 def get_agent(load_model: bool = True) -> MelihLocalLLMAgent:
+    """Thread-safe lazy singleton for `MelihLocalLLMAgent`."""
     global _agent
     if _agent is None:
-        _agent = MelihLocalLLMAgent(load_model=load_model)
-    elif load_model and _agent.model is None:
+        with _agent_lock:
+            if _agent is None:
+                _agent = MelihLocalLLMAgent(load_model=load_model)
+    if load_model and _agent.model is None:
         _agent.load_weights()
     return _agent
 
 
 class ChatMessage(BaseModel):
-    role: str
-    content: str
+    role: Literal["user", "assistant"]
+    content: str = Field(..., min_length=1, max_length=4000)
 
 
 class ChatRequest(BaseModel):
-    message: str = Field(..., min_length=1)
-    history: list[ChatMessage] = Field(default_factory=list)
-    banned_words: list[str] = Field(default_factory=list)
+    message: str = Field(..., min_length=1, max_length=1500)
+    history: list[ChatMessage] = Field(default_factory=list, max_length=20)
+    banned_words: list[str] = Field(default_factory=list, max_length=20)
     mode: Literal["melih_lora", "base_untrained"] = "melih_lora"
 
 
-@app.get("/health")
-def health_check() -> dict[str, str]:
-    return {"status": "healthy"}
+class HealthResponse(BaseModel):
+    status: Literal["healthy"]
+
+
+class StatusResponse(BaseModel):
+    persona: str
+    title: str
+    device: str
+    base_model: str
+    lora_adapter_ready: bool
+    adapter_size_mb: float | None = None
+    trainable_pct: float | None = None
+    chunks_indexed: int
+    embed_backend: str
+
+
+class CVSectionSchema(BaseModel):
+    chunk_id: str
+    section: str
+    title: str
+    text: str
+
+
+class CVResponse(BaseModel):
+    cv_file: str
+    sections: list[CVSectionSchema]
+
+
+class TraceStepSchema(BaseModel):
+    step: int
+    stage: str
+    detail: str
+
+
+class RetrievedChunkSchema(BaseModel):
+    chunk_id: str
+    title: str
+    section: str
+    text: str
+    rrf_score: float
+    vector_score: float
+    vector_rank: int
+    bm25_score: float
+    bm25_rank: int
+
+
+class ChatResponse(BaseModel):
+    question: str
+    answer: str
+    mode: str
+    blocked: bool
+    device: str
+    model_name: str
+    embed_backend: str
+    logit_interventions: int
+    citations: list[str]
+    retrieved_chunks: list[RetrievedChunkSchema]
+    trace: list[TraceStepSchema]
+
+
+def _load_training_metadata() -> dict[str, Any]:
+    if not PATHS.training_history.exists():
+        return {}
+    try:
+        return json.loads(PATHS.training_history.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        logger.warning("Could not parse %s: %s", PATHS.training_history, exc)
+        return {}
+
+
+@app.get("/health", response_model=HealthResponse)
+def health_check() -> HealthResponse:
+    return HealthResponse(status="healthy")
 
 
 @app.get("/", include_in_schema=False)
 def serve_home() -> FileResponse:
-    if not WEB_INDEX_PATH.exists():
+    if not PATHS.web_index.exists():
         raise HTTPException(status_code=404, detail="web/index.html not found")
-    return FileResponse(WEB_INDEX_PATH)
+    return FileResponse(PATHS.web_index)
 
 
-@app.get("/api/status")
-def api_status() -> dict[str, Any]:
+@app.get("/api/status", response_model=StatusResponse)
+def api_status() -> StatusResponse:
     agent = get_agent(load_model=False)
-    train_meta = (
-        json.loads(TRAIN_HIST_PATH.read_text(encoding="utf-8"))
-        if TRAIN_HIST_PATH.exists()
-        else {}
+    train_meta = _load_training_metadata()
+    return StatusResponse(
+        persona=PERSONA_NAME,
+        title=PERSONA_TITLE,
+        device=agent.device.type.upper(),
+        base_model=agent.base_model_id,
+        lora_adapter_ready=(agent.adapter_dir / "adapter_config.json").exists(),
+        adapter_size_mb=train_meta.get("adapter_size_mb"),
+        trainable_pct=train_meta.get("trainable_pct"),
+        chunks_indexed=len(agent.cv_index.chunks),
+        embed_backend=agent.cv_index.embedder.backend_used,
     )
-    return {
-        "persona": "Melih Yılman",
-        "title": "Senior Software Engineer | Applied AI Engineer | Forward Deployed Engineer",
-        "device": agent.device.type.upper(),
-        "base_model": agent.base_model_id,
-        "lora_adapter_ready": (agent.adapter_dir / "adapter_config.json").exists(),
-        "adapter_size_mb": train_meta.get("adapter_size_mb"),
-        "trainable_pct": train_meta.get("trainable_pct"),
-        "chunks_indexed": len(agent.cv_index.chunks),
-        "embed_backend": agent.cv_index.embedder.backend_used,
-    }
 
 
-@app.get("/api/cv")
-def api_cv_sections() -> dict[str, Any]:
+@app.get("/api/cv", response_model=CVResponse)
+def api_cv_sections() -> CVResponse:
     agent = get_agent(load_model=False)
-    return {
-        "cv_file": agent.cv_index.tr_md_path.name,
-        "sections": [
-            {
-                "chunk_id": c.chunk_id,
-                "section": c.section,
-                "title": c.title,
-                "text": c.text,
-            }
-            for c in agent.cv_index.chunks
-        ],
-    }
+    return CVResponse(
+        cv_file=agent.cv_index.tr_md_path.name,
+        sections=[CVSectionSchema(**chunk.to_dict()) for chunk in agent.cv_index.chunks],
+    )
 
 
-@app.post("/api/chat")
-def api_chat(req: ChatRequest) -> dict[str, Any]:
-    agent = get_agent(load_model=True)
+@app.post("/api/chat", response_model=ChatResponse)
+def api_chat(req: ChatRequest) -> ChatResponse:
+    # Delay model weight load until agent decides whether guardrails short-circuit the turn.
+    agent = get_agent(load_model=False)
     reply = agent.ask(
         question=req.message,
-        history=[m.model_dump() for m in req.history],
+        history=[msg.model_dump() for msg in req.history],
         banned_words=req.banned_words,
         mode=req.mode,
     )
-    return {
-        "question": reply.question,
-        "answer": reply.answer,
-        "mode": reply.mode,
-        "blocked": reply.blocked,
-        "device": reply.device,
-        "model_name": reply.model_name,
-        "embed_backend": reply.embed_backend,
-        "logit_interventions": reply.logit_interventions,
-        "citations": reply.citations,
-        "retrieved_chunks": reply.retrieved_chunks,
-        "trace": [
-            {"step": t.step, "stage": t.stage, "detail": t.detail}
-            for t in reply.trace
-        ],
-    }
+    return ChatResponse(**reply.to_dict())
 
 
 @app.post("/api/chat/stream")
 def api_chat_stream(req: ChatRequest) -> StreamingResponse:
-    """Streams token chunks live as Server-Sent Events (SSE) using `TextIteratorStreamer`."""
+    """Streams generation events live as Server-Sent Events (SSE)."""
     agent = get_agent(load_model=False)
 
-    def event_generator():
-        for event in agent.ask_stream(
-            question=req.message,
-            history=[m.model_dump() for m in req.history],
-            banned_words=req.banned_words,
-            mode=req.mode,
-        ):
-            yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
+    def event_generator() -> Iterator[str]:
+        try:
+            for event in agent.ask_stream(
+                question=req.message,
+                history=[msg.model_dump() for msg in req.history],
+                banned_words=req.banned_words,
+                mode=req.mode,
+            ):
+                yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
+        except Exception as exc:  # pragma: no cover - defensive SSE error boundary
+            logger.exception("Error while streaming chat response")
+            payload = {"type": "error", "detail": str(exc)}
+            yield f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
         yield "data: [DONE]\n\n"
 
     return StreamingResponse(

@@ -10,8 +10,8 @@ How ZeroGPU works on Hugging Face Spaces:
 
 from __future__ import annotations
 import gradio as gr
-import torch
 from src.agent import MelihLocalLLMAgent
+from src.config import get_compute_device
 
 try:
     import spaces  # Pre-installed automatically on Hugging Face Spaces ZeroGPU (Free)
@@ -27,15 +27,7 @@ agent = MelihLocalLLMAgent(load_model=False)
 
 def _ensure_device_ready() -> None:
     """Dynamically binds to ZeroGPU CUDA when inside `@spaces.GPU`, else MPS/CPU."""
-    target = (
-        torch.device("cuda")
-        if torch.cuda.is_available()
-        else (
-            torch.device("mps")
-            if torch.backends.mps.is_available()
-            else torch.device("cpu")
-        )
-    )
+    target = get_compute_device(allow_cuda=True)
     if agent.model is None:
         agent.device = target
         agent.load_weights()

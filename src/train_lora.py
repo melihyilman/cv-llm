@@ -1,80 +1,104 @@
 """
-Fast Local PyTorch LoRA Fine-Tuning of `Qwen/Qwen2.5-1.5B-Instruct` on Apple Silicon (MPS).
+Local PyTorch PEFT LoRA Fine-Tuning Pipeline (`Qwen/Qwen3-4B`).
 
-Zero Ollama. Zero paid APIs. Pure PyTorch + PEFT LoRA:
-- Trains on Melih's humanized first-person Turkish Q&A dataset (`data/train.jsonl`) with
-  `-100` Prompt Loss Masking and static `fixed_length=320` padding for blazing-fast
-  Apple Silicon Metal execution (~45–60s total!).
-- Targets Attention projections (`q_proj, k_proj, v_proj, o_proj`, 0.14% trainable params = ~8 MB adapter)
-  so Qwen2.5-1.5B's native fluent Turkish stays crisp while adopting Melih's exact voice & facts.
-- Saves ONLY the best Held-Out Validation Loss checkpoint to `adapters/melih-cv-lora/` and
-  exports `docs/training_metrics.png`.
+Features:
+- Prompt loss masking (`-100`) so CrossEntropyLoss optimizes only assistant response tokens
+- Static-shape batch collation for stable Apple Silicon (MPS) Metal kernel reuse
+- Cosine LR schedule with warmup, gradient accumulation, and best validation checkpoint saving
+- Exports `docs/training_history.json` and `docs/training_metrics.png`
 """
 
 from __future__ import annotations
+
+import argparse
 import json
+import logging
 import math
 from pathlib import Path
 import time
-import matplotlib.pyplot as plt
+from typing import Any
 from peft import LoraConfig, TaskType, get_peft_model
 import torch
 from torch.utils.data import DataLoader, Dataset
-from transformers import AutoModelForCausalLM, AutoTokenizer, get_cosine_schedule_with_warmup
+from transformers import (
+    AutoModelForCausalLM,
+    AutoTokenizer,
+    PreTrainedTokenizerBase,
+    get_cosine_schedule_with_warmup,
+)
 
+from src.config import (
+    DEFAULT_BASE_MODEL_ID,
+    PATHS,
+    LoRATrainingConfig,
+    get_compute_device,
+    get_torch_dtype,
+)
 from src.dataset import build_datasets
 
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = ROOT_DIR / "data"
-ADAPTER_DIR = ROOT_DIR / "adapters" / "melih-cv-lora"
-DOCS_DIR = ROOT_DIR / "docs"
-BASE_MODEL_ID = "Qwen/Qwen3-4B"
+logger = logging.getLogger(__name__)
+
+# Backward-compatible constants
+ROOT_DIR = PATHS.root_dir
+DATA_DIR = PATHS.data_dir
+ADAPTER_DIR = PATHS.adapter_dir
+DOCS_DIR = PATHS.docs_dir
+BASE_MODEL_ID = DEFAULT_BASE_MODEL_ID
 
 
-def get_compute_device() -> torch.device:
-    if torch.backends.mps.is_available():
-        return torch.device("mps")
-    if torch.cuda.is_available():
-        return torch.device("cuda")
-    return torch.device("cpu")
+def _apply_chat_template(
+    tokenizer: PreTrainedTokenizerBase,
+    messages: list[dict[str, str]],
+    *,
+    add_generation_prompt: bool,
+) -> str:
+    try:
+        return tokenizer.apply_chat_template(
+            messages,
+            tokenize=False,
+            add_generation_prompt=add_generation_prompt,
+            enable_thinking=False,
+        )
+    except TypeError:
+        return tokenizer.apply_chat_template(
+            messages,
+            tokenize=False,
+            add_generation_prompt=add_generation_prompt,
+        )
 
 
 class ChatSFTDataset(Dataset):
-    """
-    Tokenizes Melih's humanized Turkish Q&A pairs using Qwen2.5's chat template
-    and masks all system + user prompt tokens with `-100` so CrossEntropyLoss
-    trains strictly on Melih's assistant responses!
-    """
+    """Tokenizes chat records and masks system/user prompt tokens with `-100`."""
 
     def __init__(
-        self, jsonl_path: Path, tokenizer: AutoTokenizer, max_length: int = 320
+        self,
+        jsonl_path: Path,
+        tokenizer: PreTrainedTokenizerBase,
+        max_length: int = 320,
     ) -> None:
         self.samples: list[dict[str, list[int]]] = []
-        with jsonl_path.open("r", encoding="utf-8") as f:
-            for line in f:
+        with jsonl_path.open("r", encoding="utf-8") as handle:
+            for line in handle:
                 if not line.strip():
                     continue
-                rec = json.loads(line)
-                messages = rec["messages"]
-                prompt_msgs = messages[:-1]
+                record = json.loads(line)
+                messages = record["messages"]
 
-                prompt_text = tokenizer.apply_chat_template(
-                    prompt_msgs, tokenize=False, add_generation_prompt=True
+                prompt_text = _apply_chat_template(
+                    tokenizer, messages[:-1], add_generation_prompt=True
                 )
-                full_text = tokenizer.apply_chat_template(
-                    messages, tokenize=False, add_generation_prompt=False
+                full_text = _apply_chat_template(
+                    tokenizer, messages, add_generation_prompt=False
                 )
 
                 prompt_ids = tokenizer.encode(prompt_text, add_special_tokens=False)
-                full_ids = tokenizer.encode(full_text, add_special_tokens=False)[
-                    :max_length
-                ]
+                full_ids = tokenizer.encode(full_text, add_special_tokens=False)[:max_length]
 
                 prompt_len = min(len(prompt_ids), len(full_ids))
                 labels = [-100] * prompt_len + full_ids[prompt_len:]
 
-                if any(lbl != -100 for lbl in labels):
+                if any(label != -100 for label in labels):
                     self.samples.append({"input_ids": full_ids, "labels": labels})
 
     def __len__(self) -> int:
@@ -85,10 +109,13 @@ class ChatSFTDataset(Dataset):
 
 
 def make_collate_fn(pad_token_id: int, fixed_length: int = 320):
-    """Static-shape padding compiles Apple Silicon Metal kernels ONCE instead of every step."""
+    """Static-length padding avoids Metal/MPS dynamic-shape recompilation overhead."""
 
     def _collate(batch: list[dict[str, list[int]]]) -> dict[str, torch.Tensor]:
-        input_ids, attention_mask, labels = [], [], []
+        input_ids: list[list[int]] = []
+        attention_mask: list[list[int]] = []
+        labels: list[list[int]] = []
+
         for item in batch:
             ids = item["input_ids"][:fixed_length]
             lbls = item["labels"][:fixed_length]
@@ -96,6 +123,7 @@ def make_collate_fn(pad_token_id: int, fixed_length: int = 320):
             input_ids.append(ids + [pad_token_id] * pad_n)
             attention_mask.append([1] * len(ids) + [0] * pad_n)
             labels.append(lbls + [-100] * pad_n)
+
         return {
             "input_ids": torch.tensor(input_ids, dtype=torch.long),
             "attention_mask": torch.tensor(attention_mask, dtype=torch.long),
@@ -107,20 +135,25 @@ def make_collate_fn(pad_token_id: int, fixed_length: int = 320):
 
 @torch.no_grad()
 def evaluate_loss(
-    model: torch.nn.Module, loader: DataLoader, device: torch.device
+    model: torch.nn.Module,
+    loader: DataLoader,
+    device: torch.device,
 ) -> float:
     model.eval()
     total_loss = 0.0
     steps = 0
     for batch in loader:
-        batch = {k: v.to(device) for k, v in batch.items()}
-        out = model(**batch)
-        total_loss += float(out.loss.item())
+        moved = {key: tensor.to(device) for key, tensor in batch.items()}
+        outputs = model(**moved)
+        total_loss += float(outputs.loss.item())
         steps += 1
     return total_loss / max(1, steps)
 
 
-def plot_training_metrics(history: dict[str, object], output_path: Path) -> None:
+def plot_training_metrics(history: dict[str, Any], output_path: Path) -> None:
+    """Exports training and validation loss curves (lazy matplotlib import)."""
+    import matplotlib.pyplot as plt
+
     epochs = history["epochs"]
     train_losses = history["train_losses"]
     val_losses = history["val_losses"]
@@ -129,7 +162,7 @@ def plot_training_metrics(history: dict[str, object], output_path: Path) -> None
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5.2), dpi=160, facecolor="#0F172A")
     fig.suptitle(
-        f"Melih-CV-LLM — Local PyTorch LoRA Fine-Tuning ({BASE_MODEL_ID} on {history['device']})",
+        f"Melih-CV-LLM — Local PyTorch LoRA Fine-Tuning ({history['base_model']} on {history['device']})",
         color="#F8FAFC",
         fontsize=13,
         fontweight="bold",
@@ -149,8 +182,8 @@ def plot_training_metrics(history: dict[str, object], output_path: Path) -> None
     ax1.set_ylabel("Cross-Entropy Loss (Answer Tokens Only)", color="#CBD5E1")
     ax1.tick_params(colors="#94A3B8")
     ax1.grid(True, linestyle="--", alpha=0.2, color="#64748B")
-    for s in ax1.spines.values():
-        s.set_color("#334155")
+    for spine in ax1.spines.values():
+        spine.set_color("#334155")
 
     ax2.set_facecolor("#1E293B")
     ax2.plot(epochs, train_losses, marker="o", color="#38BDF8", linewidth=2.4, label="Train Loss")
@@ -166,8 +199,8 @@ def plot_training_metrics(history: dict[str, object], output_path: Path) -> None
     ax2.tick_params(colors="#94A3B8")
     ax2.legend(facecolor="#0F172A", edgecolor="#334155", labelcolor="#F8FAFC")
     ax2.grid(True, linestyle="--", alpha=0.2, color="#64748B")
-    for s in ax2.spines.values():
-        s.set_color("#334155")
+    for spine in ax2.spines.values():
+        spine.set_color("#334155")
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output_path, bbox_inches="tight", facecolor=fig.get_facecolor())
@@ -175,78 +208,68 @@ def plot_training_metrics(history: dict[str, object], output_path: Path) -> None
 
 
 def train_melih_lora(
-    epochs: int = 5,
-    batch_size: int = 1,
-    grad_accum_steps: int = 2,
-    lr: float = 8e-4,
-    lora_rank: int = 8,
-    lora_alpha: int = 16,
-    max_length: int = 320,
-) -> dict[str, object]:
-    """Fine-tunes `Qwen/Qwen2.5-1.5B-Instruct` LoRA on Melih's humanized Turkish CV dataset."""
+    config: LoRATrainingConfig | None = None,
+    base_model_id: str = BASE_MODEL_ID,
+    adapter_dir: Path = ADAPTER_DIR,
+) -> dict[str, Any]:
+    """Fine-tunes a PEFT LoRA adapter on Melih Yılman's Turkish CV dataset."""
+    cfg = config or LoRATrainingConfig()
     build_datasets()
     device = get_compute_device()
-    torch.manual_seed(42)
+    dtype = get_torch_dtype(device)
+    torch.manual_seed(cfg.seed)
 
-    print(
-        f"[Train LoRA] Loading `{BASE_MODEL_ID}` in bfloat16 on {device.type.upper()}...",
-        flush=True,
-    )
-    tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL_ID)
+    logger.info("Loading %s (%s) on %s", base_model_id, dtype, device.type.upper())
+    tokenizer = AutoTokenizer.from_pretrained(base_model_id)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 
-    dtype = torch.bfloat16 if device.type in ("mps", "cuda") else torch.float32
-    base_model = AutoModelForCausalLM.from_pretrained(
-        BASE_MODEL_ID,
-        dtype=dtype,
-    ).to(device)
+    base_model = AutoModelForCausalLM.from_pretrained(base_model_id, dtype=dtype).to(device)
     base_model.config.use_cache = False
 
     lora_cfg = LoraConfig(
         task_type=TaskType.CAUSAL_LM,
-        r=lora_rank,
-        lora_alpha=lora_alpha,
-        lora_dropout=0.05,
-        target_modules=["q_proj", "k_proj", "v_proj", "o_proj"],
+        r=cfg.lora_rank,
+        lora_alpha=cfg.lora_alpha,
+        lora_dropout=cfg.lora_dropout,
+        target_modules=list(cfg.target_modules),
     )
     model = get_peft_model(base_model, lora_cfg)
 
-    total_params = sum(p.numel() for p in model.parameters())
-    trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    total_params = sum(param.numel() for param in model.parameters())
+    trainable_params = sum(param.numel() for param in model.parameters() if param.requires_grad)
     trainable_pct = 100.0 * trainable_params / total_params
-    print(
-        f"[Train LoRA] Trainable Params: {trainable_params:,} / {total_params:,} ({trainable_pct:.2f}%)",
-        flush=True,
+    logger.info(
+        "Trainable LoRA params: %s / %s (%.2f%%)",
+        f"{trainable_params:,}",
+        f"{total_params:,}",
+        trainable_pct,
     )
 
-    train_ds = ChatSFTDataset(DATA_DIR / "train.jsonl", tokenizer, max_length=max_length)
-    val_ds = ChatSFTDataset(DATA_DIR / "val.jsonl", tokenizer, max_length=max_length)
-    print(
-        f"[Train LoRA] Active Samples -> train: {len(train_ds)} | val: {len(val_ds)}",
-        flush=True,
-    )
-    collate_fn = make_collate_fn(tokenizer.pad_token_id, fixed_length=max_length)
+    train_ds = ChatSFTDataset(PATHS.train_dataset, tokenizer, max_length=cfg.max_length)
+    val_ds = ChatSFTDataset(PATHS.val_dataset, tokenizer, max_length=cfg.max_length)
+    collate_fn = make_collate_fn(int(tokenizer.pad_token_id), fixed_length=cfg.max_length)
 
-    train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True, collate_fn=collate_fn)
-    val_loader = DataLoader(val_ds, batch_size=batch_size, shuffle=False, collate_fn=collate_fn)
+    train_loader = DataLoader(train_ds, batch_size=cfg.batch_size, shuffle=True, collate_fn=collate_fn)
+    val_loader = DataLoader(val_ds, batch_size=cfg.batch_size, shuffle=False, collate_fn=collate_fn)
 
     init_train_loss = evaluate_loss(model, train_loader, device)
     init_val_loss = evaluate_loss(model, val_loader, device)
-    print(
-        f"[Epoch 0 / Baseline] Train Loss: {init_train_loss:.4f} | "
-        f"Val Loss: {init_val_loss:.4f} (Val PPL: {math.exp(min(init_val_loss, 20)):.2f})",
-        flush=True,
+    logger.info(
+        "[Epoch 0] Train Loss=%.4f | Val Loss=%.4f (PPL=%.2f)",
+        init_train_loss,
+        init_val_loss,
+        math.exp(min(init_val_loss, 20.0)),
     )
 
-    # eps=1e-4 prevents bfloat16 AdamW denominator underflow on Apple MPS!
+    trainable_tensors = [param for param in model.parameters() if param.requires_grad]
     optimizer = torch.optim.AdamW(
-        [p for p in model.parameters() if p.requires_grad],
-        lr=lr,
-        eps=1e-4,
-        weight_decay=0.01,
+        trainable_tensors,
+        lr=cfg.learning_rate,
+        eps=cfg.adam_eps,
+        weight_decay=cfg.weight_decay,
     )
-    total_opt_steps = max(1, (len(train_loader) * epochs) // grad_accum_steps)
+    total_opt_steps = max(1, (len(train_loader) * cfg.epochs) // cfg.grad_accum_steps)
     scheduler = get_cosine_schedule_with_warmup(
         optimizer,
         num_warmup_steps=max(1, total_opt_steps // 10),
@@ -261,30 +284,28 @@ def train_melih_lora(
 
     global_step = 0
     best_val_loss = float("inf")
-    ADAPTER_DIR.mkdir(parents=True, exist_ok=True)
+    adapter_dir.mkdir(parents=True, exist_ok=True)
     start_t = time.perf_counter()
 
-    for epoch in range(1, epochs + 1):
+    for epoch in range(1, cfg.epochs + 1):
         model.train()
         optimizer.zero_grad(set_to_none=True)
         running_loss = 0.0
         batches = 0
 
         for idx, batch in enumerate(train_loader, start=1):
-            batch = {k: v.to(device) for k, v in batch.items()}
-            outputs = model(**batch)
-            loss = outputs.loss / grad_accum_steps
+            moved = {key: tensor.to(device) for key, tensor in batch.items()}
+            outputs = model(**moved)
+            loss = outputs.loss / cfg.grad_accum_steps
             loss.backward()
 
             raw_loss = float(outputs.loss.item())
             running_loss += raw_loss
             batches += 1
-            del outputs, loss, batch
+            del outputs, loss, moved
 
-            if idx % grad_accum_steps == 0 or idx == len(train_loader):
-                torch.nn.utils.clip_grad_norm_(
-                    [p for p in model.parameters() if p.requires_grad], max_norm=1.0
-                )
+            if idx % cfg.grad_accum_steps == 0 or idx == len(train_loader):
+                torch.nn.utils.clip_grad_norm_(trainable_tensors, max_norm=cfg.max_grad_norm)
                 optimizer.step()
                 scheduler.step()
                 optimizer.zero_grad(set_to_none=True)
@@ -304,49 +325,72 @@ def train_melih_lora(
         saved_tag = ""
         if val_loss < best_val_loss:
             best_val_loss = val_loss
-            model.save_pretrained(str(ADAPTER_DIR))
-            tokenizer.save_pretrained(str(ADAPTER_DIR))
+            model.save_pretrained(str(adapter_dir))
+            tokenizer.save_pretrained(str(adapter_dir))
             saved_tag = " [BEST CHECKPOINT SAVED]"
 
-        print(
-            f"[Epoch {epoch}/{epochs}] Train Loss: {avg_train_loss:.4f} | "
-            f"Val Loss: {val_loss:.4f} (Val PPL: {math.exp(min(val_loss, 20)):.2f}){saved_tag}",
-            flush=True,
+        logger.info(
+            "[Epoch %d/%d] Train Loss=%.4f | Val Loss=%.4f (PPL=%.2f)%s",
+            epoch,
+            cfg.epochs,
+            avg_train_loss,
+            val_loss,
+            math.exp(min(val_loss, 20.0)),
+            saved_tag,
         )
 
     elapsed = time.perf_counter() - start_t
-    adapter_bytes = sum(p.stat().st_size for p in ADAPTER_DIR.rglob("*") if p.is_file())
+    adapter_bytes = sum(path.stat().st_size for path in adapter_dir.rglob("*") if path.is_file())
 
-    history: dict[str, object] = {
-        "base_model": BASE_MODEL_ID,
+    history: dict[str, Any] = {
+        "base_model": base_model_id,
         "device": device.type.upper(),
         "total_params": total_params,
         "trainable_params": trainable_params,
         "trainable_pct": round(trainable_pct, 3),
-        "lora_rank": lora_rank,
-        "lora_alpha": lora_alpha,
+        "lora_rank": cfg.lora_rank,
+        "lora_alpha": cfg.lora_alpha,
         "epochs": epoch_nums,
-        "train_losses": [round(x, 4) for x in epoch_train_losses],
-        "val_losses": [round(x, 4) for x in epoch_val_losses],
+        "train_losses": [round(val, 4) for val in epoch_train_losses],
+        "val_losses": [round(val, 4) for val in epoch_val_losses],
         "step_numbers": step_numbers,
-        "step_losses": [round(x, 4) for x in step_losses],
+        "step_losses": [round(val, 4) for val in step_losses],
         "elapsed_sec": round(elapsed, 2),
         "adapter_size_mb": round(adapter_bytes / (1024 * 1024), 2),
     }
 
-    DOCS_DIR.mkdir(parents=True, exist_ok=True)
-    (DOCS_DIR / "training_history.json").write_text(
-        json.dumps(history, indent=2), encoding="utf-8"
-    )
-    plot_training_metrics(history, DOCS_DIR / "training_metrics.png")
+    PATHS.docs_dir.mkdir(parents=True, exist_ok=True)
+    PATHS.training_history.write_text(json.dumps(history, indent=2), encoding="utf-8")
+    plot_training_metrics(history, PATHS.docs_dir / "training_metrics.png")
 
-    print(
-        f"\n[Train LoRA Complete] Saved best adapter to {ADAPTER_DIR} "
-        f"({history['adapter_size_mb']} MB) in {elapsed:.1f}s!",
-        flush=True,
+    logger.info(
+        "Training complete — saved adapter to %s (%.2f MB) in %.1fs",
+        adapter_dir,
+        history["adapter_size_mb"],
+        elapsed,
     )
     return history
 
 
+def _parse_args() -> argparse.Namespace:
+    defaults = LoRATrainingConfig()
+    parser = argparse.ArgumentParser(description="Fine-tune a local PEFT LoRA adapter.")
+    parser.add_argument("--model-id", default=BASE_MODEL_ID, help="Hugging Face base model ID.")
+    parser.add_argument("--epochs", type=int, default=defaults.epochs)
+    parser.add_argument("--lr", type=float, default=defaults.learning_rate)
+    parser.add_argument("--rank", type=int, default=defaults.lora_rank)
+    parser.add_argument("--max-length", type=int, default=defaults.max_length)
+    return parser.parse_args()
+
+
 if __name__ == "__main__":
-    train_melih_lora()
+    logging.basicConfig(level=logging.INFO, format="[%(levelname)s] %(message)s")
+    args = _parse_args()
+    train_config = LoRATrainingConfig(
+        epochs=args.epochs,
+        learning_rate=args.lr,
+        lora_rank=args.rank,
+        lora_alpha=args.rank * 2,
+        max_length=args.max_length,
+    )
+    train_melih_lora(config=train_config, base_model_id=args.model_id)
