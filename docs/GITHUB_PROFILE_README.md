@@ -9,7 +9,7 @@ Istanbul, Türkiye · [melihyilman@gmail.com](mailto:melihyilman@gmail.com) · [
 
 Uzun PDF okumak yerine, kendi CV verimle beslenen **Qwen3-4B + PyTorch Hybrid RAG (BM25 + RRF) + Guardrails** tabanlı sohbet arayüzünden deneyimlerim ve projelerim hakkında doğrudan soru sorabilirsin:
 
-[![Melih Yılman — İnteraktif CV Asistanı](https://raw.githubusercontent.com/melihyilman/cv-llm/main/docs/chat_preview.svg)](https://huggingface.co/spaces/melihyilman/cv-llm)
+[![Melih Yılman — İnteraktif CV Asistanı](https://raw.githubusercontent.com/melihyilman/cv-llm/main/docs/chat_preview.svg?v=2)](https://huggingface.co/spaces/melihyilman/cv-llm)
 
 <p align="center">
   <a href="https://huggingface.co/spaces/melihyilman/cv-llm">
