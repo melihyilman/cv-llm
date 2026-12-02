@@ -23,6 +23,6 @@ Uzun PDF okumak yerine, kendi CV verimle beslenen **Qwen3-4B + PyTorch Hybrid RA
 ---
 
 ### Kısa Özet
-- **9 Yıllık Bankacılık & Backend Tecrübesi:** Hadi Bank (günlük 1.4M giriş, müşteri edinimi, fraud önleme, ArkSigner KYC, MASAK/BDDK, Kibana watcher/alert + SonarQube otomatik fix + Jira/n8n otomasyonu) ve Burgan Bank (`On Dijital`, Enqura KYC, Docker/Kubernetes, RabbitMQ, Dapr).
+- **9 Yıllık Bankacılık & Backend Tecrübesi:** Hadi Bank (günlük 1.4M giriş, müşteri edinimi, fraud önleme, MASAK/BDDK, Kibana watcher/alert + SonarQube otomatik fix + Jira/n8n otomasyonu) ve Burgan Bank (`On Dijital`, Docker/Kubernetes, RabbitMQ, Dapr).
 - **Applied AI & Agentic Engineering:** LLM Orchestration, PyTorch LoRA Fine-Tuning, Hybrid RAG (`Recall@3`), `-inf` Logit Masking Guardrails, FastAPI SSE Streaming, Automated Evaluation.
 - **Eğitim:** Bilgisayar Mühendisliği Yüksek Lisans (Yapay Zeka Odaklı) — Mudanya Üniversitesi (`3.75/4.00`) · Bilgisayar Mühendisliği Lisans — Düzce Üniversitesi.

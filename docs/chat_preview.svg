@@ -42,8 +42,8 @@
   <!-- Assistant Message 1 -->
   <rect x="26" y="148" width="760" height="124" rx="14" fill="#111827" stroke="#25334a" stroke-width="1.2"/>
   <text x="46" y="176" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="13.5">Selam, ben Melih! Hadi Bank'ta günlük 1.4 milyon giriş alan dijital bankacılık platformunda</text>
-  <text x="46" y="198" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="13.5">mobil ve çağrı merkezi müşteri edinimi backend mimarisini, fraud önleme ve ArkSigner KYC</text>
-  <text x="46" y="220" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="13.5">entegrasyonlarını üstlendim. Ayrıca Kibana watcher/alert, SonarQube otomatik fix ve Jira</text>
+  <text x="46" y="198" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="13.5">mobil ve çağrı merkezi müşteri edinimi backend mimarisini, fraud önleme ve kimlik doğrulama</text>
+  <text x="46" y="220" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="13.5">süreçlerini üstlendim. Ayrıca Kibana watcher/alert, SonarQube otomatik fix ve Jira</text>
   <text x="46" y="242" fill="#f1f5f9" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="13.5">ticket'ları üzerinden n8n otomasyonu kurarak kodu otomatik fixleyebilecek düzeye getirdik.</text>
 
   <!-- Citation Chips -->

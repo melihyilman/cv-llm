@@ -210,7 +210,9 @@ class MelihLocalLLMAgent:
                 "Sadece aşağıda verilen CV Bilgilerim içindeki tarihleri, şirketleri ve teknolojileri kullan; "
                 "listede olmayan hiçbir şey uydurma. Şirket içi AI ve otomasyon flow'unu (Kibana watcher/alert, "
                 "SonarQube eklentisi otomatik fix, Jira ticket'ları üzerinden n8n otomasyonu) sadece Hadi Bank'ta "
-                "yaptığını unutma. Kısa, öz ve insansı (3-5 cümle) cevap ver."
+                "yaptığını unutma. 'Kendini tanıt / kendinden bahset' gibi genel sorularda sadece üst seviye kariyer "
+                "özeti ver; özel olarak KYC/entegrasyon sorulmadıkça ArkSigner veya Enqura gibi alt ürün adlarına girme. "
+                "Kısa, öz ve insansı (3-5 cümle) cevap ver."
             )
             messages.append({"role": "system", "content": system_instruction})
             for turn in history[-4:]:
