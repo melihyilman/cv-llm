@@ -137,7 +137,11 @@ with gr.Blocks(title="Melih Yılman — Yapay Zeka CV İkizi") as demo:
 
     with gr.Row():
         with gr.Column(scale=2):
-            chatbot = gr.Chatbot(height=440, label="Melih Yılman ile Sohbet Et")
+            chatbot = gr.Chatbot(
+                height=440,
+                label="Melih Yılman ile Sohbet Et",
+                type="messages",
+            )
             msg_input = gr.Textbox(
                 placeholder="Melih'e CV'si hakkında Türkçe bir soru sor...",
                 show_label=False,

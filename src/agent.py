@@ -31,7 +31,19 @@ from transformers import (
 
 from src.cv_index import CVHybridIndex
 from src.guardrails import BannedWordsLogitsProcessor, CVGuardrails
-from src.train_lora import ADAPTER_DIR, BASE_MODEL_ID, get_compute_device
+
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+ADAPTER_DIR = ROOT_DIR / "adapters" / "melih-cv-lora"
+BASE_MODEL_ID = "Qwen/Qwen3-4B"
+
+
+def get_compute_device() -> torch.device:
+    if torch.cuda.is_available():
+        return torch.device("cuda")
+    if torch.backends.mps.is_available():
+        return torch.device("mps")
+    return torch.device("cpu")
 
 
 @dataclass
